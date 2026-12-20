@@ -1,0 +1,20 @@
+# Installed at /product/etc/init/zlock.rc by rootrun7.sh on the first flip.
+# /product/etc/init is parsed by init at boot on this device (verified),
+# unlike /odm/etc/init (ignored) and /system/etc/init (read-only rootfs).
+# Installed content, 446 bytes:
+
+on boot
+    insmod /product/etc/init/ghost_grant.ko
+    setprop service.adb.tcp.port 5555
+on property:service.adb.tcp.port=5555
+    restart adbd
+service ghost_root /system/bin/sh /data/local/tmp/ghost_root.sh
+    class main
+    user root
+    group root
+    seclabel u:r:shell:s0
+service home_redirect /system/bin/sh /data/local/tmp/echo-dashboard-home-redirect.sh
+    class late_start
+    user shell
+    group shell log
+    seclabel u:r:shell:s0
