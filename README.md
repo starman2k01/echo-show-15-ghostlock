@@ -29,9 +29,16 @@ durable root and a launcher that survives reboots.
    plain `adb install`, HomeAlias enabled, Kiosk auto-launches at boot and on
    HOME, persistent adb 5555, OTA packages frozen.
 
-SELinux stays Enforcing; the durable root is the uid-0 shell-domain service,
-not permissive. `ghost_grant.ko` also loads each boot but is a bonus, not
-required.
+`ghost_grant.ko` also loads each boot, and as of 2026-12-20 it relaxes
+SELinux to **Permissive** at load: `relax_selinux()` writes 0 to
+`selinux_state.enforcing` (the byte at +1 in `struct selinux_state`,
+file offset `0x01955028` in this Image) and touches nothing else. That
+is what lets the uid-0 shell-domain services open block devices and
+remount `/product` on every boot, not just during the ~1 s flip window.
+See `notes/selinux-relax.md` for the two bugs it took to get right
+(`selinux_state` is not in kallsyms, and clang's UBSan handle symbol is
+not in the kernel). The durable root itself is still the uid-0
+shell-domain service, not permissive.
 
 ## Effort and time
 

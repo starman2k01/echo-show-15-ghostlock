@@ -34,6 +34,30 @@ cmd package set-home-activity me.jxl.kiosk_satellite/.HomeAlias >> "$LOG" 2>&1
 echo "set_home_rc=$?" >> "$LOG"
 pm disable-user com.amazon.ambienthome >> "$LOG" 2>&1
 echo "ambient_disable_rc=$?" >> "$LOG"
+# Kiosk permissions, re-applied every boot (2026-12-20): Fire OS revokes
+# these at boot / Wi-Fi reconnect for sideloaded installs.
+pm grant me.jxl.kiosk_satellite android.permission.RECORD_AUDIO >> "$LOG" 2>&1
+pm grant me.jxl.kiosk_satellite android.permission.CAMERA >> "$LOG" 2>&1
+pm grant me.jxl.kiosk_satellite android.permission.ACCESS_FINE_LOCATION >> "$LOG" 2>&1
+pm grant me.jxl.kiosk_satellite android.permission.ACCESS_COARSE_LOCATION >> "$LOG" 2>&1
+pm grant me.jxl.kiosk_satellite android.permission.READ_EXTERNAL_STORAGE >> "$LOG" 2>&1
+pm grant me.jxl.kiosk_satellite android.permission.WRITE_EXTERNAL_STORAGE >> "$LOG" 2>&1
+appops set me.jxl.kiosk_satellite SYSTEM_ALERT_WINDOW allow >> "$LOG" 2>&1
+appops set me.jxl.kiosk_satellite GET_USAGE_STATS allow >> "$LOG" 2>&1
+appops set me.jxl.kiosk_satellite RECORD_AUDIO allow >> "$LOG" 2>&1
+appops set me.jxl.kiosk_satellite CAMERA allow >> "$LOG" 2>&1
+settings put secure enabled_accessibility_services me.jxl.kiosk_satellite/.KioskAccessibilityService:me.jxl.kiosk_satellite/.HeadlessKeyService >> "$LOG" 2>&1
+settings put secure accessibility_enabled 1 >> "$LOG" 2>&1
+settings put secure enabled_notification_listeners com.amazon.knight.blink/com.amazon.knight.blink.BlinkNotificationListenerService:com.android.launcher3/com.android.launcher3.notification.NotificationListener:me.jxl.kiosk_satellite/.MediaSessionListener >> "$LOG" 2>&1
+dpm set-active-admin me.jxl.kiosk_satellite/me.jxl.kiosk_satellite.KioskAdminReceiver >> "$LOG" 2>&1
+dumpsys deviceidle whitelist +me.jxl.kiosk_satellite >> "$LOG" 2>&1
+settings put global external_storage_enforced 0 >> "$LOG" 2>&1
+appops set me.jxl.kiosk_satellite WRITE_SETTINGS allow >> "$LOG" 2>&1
+# Second pass after the kiosk app is up (notification listener / mic
+# grants sometimes get reset by the app's own startup).
+sleep 15
+pm grant me.jxl.kiosk_satellite android.permission.RECORD_AUDIO >> "$LOG" 2>&1
+settings put secure enabled_notification_listeners com.amazon.knight.blink/com.amazon.knight.blink.BlinkNotificationListenerService:com.android.launcher3/com.android.launcher3.notification.NotificationListener:me.jxl.kiosk_satellite/.MediaSessionListener >> "$LOG" 2>&1
 chmod 666 "$LOG" 2>/dev/null
 while true; do
   if [ -f "$CMD" ]; then
